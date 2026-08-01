@@ -1,0 +1,38 @@
+# ==========================================================
+# Virtual environments
+# ==========================================================
+.venv/
+.venv-1/
+venv/
+env/
+
+# ==========================================================
+# Python build artifacts
+# ==========================================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# ==========================================================
+# OS artifacts
+# ==========================================================
+.DS_Store
+
+# ==========================================================
+# DOOM runtime state
+#
+# Session history, memory and knowledge databases are
+# generated at runtime and must never be tracked.
+# ==========================================================
+.doom/
+
+# ==========================================================
+# Deterministic test artifacts
+#
+# Phase tests create and destroy these sandboxes.
+# A tracked sandbox breaks determinism on the next run.
+# ==========================================================
+sandbox_phase*/
+tests/phase*_sandbox_test.py
