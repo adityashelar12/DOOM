@@ -74,19 +74,69 @@ class PlanNormalizer:
         if not isinstance(steps, list):
             steps = []
 
+        usable = [
+            step
+            for step in steps
+            if isinstance(step, dict)
+            and not PlanNormalizer._is_empty_step(step)
+        ]
+
         plan["steps"] = [
             PlanNormalizer._normalize_step(
                 step,
                 position,
             )
             for position, step in enumerate(
-                steps,
+                usable,
                 start=1,
             )
-            if isinstance(step, dict)
         ]
 
         return plan
+
+    @staticmethod
+    def _is_empty_step(
+        data: dict[str, Any],
+    ) -> bool:
+        """
+        Detect a step that carries no intent whatsoever.
+
+        Models occasionally pad the step array with a slot they
+        never filled — no action, no description, no targets.
+        Discarding an empty record is not the same as guessing
+        what a partially filled step meant, so this stays
+        within the rule that normalization reshapes intent but
+        never invents it. A step missing only its action still
+        fails validation, loudly.
+
+        Dropping a trailing empty step keeps ids contiguous. If
+        one appears mid-plan the resulting gap is rejected by
+        PlanValidator rather than silently renumbered.
+        """
+
+        for key in (
+            "action",
+            "description",
+            "targets",
+        ):
+            value = data.get(key)
+
+            if value is None:
+                continue
+
+            if isinstance(value, str):
+                if value.strip():
+                    return False
+                continue
+
+            if isinstance(value, (list, tuple, dict)):
+                if len(value) > 0:
+                    return False
+                continue
+
+            return False
+
+        return True
 
     # --------------------------------------------------
     # Steps

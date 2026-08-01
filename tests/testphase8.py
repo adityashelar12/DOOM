@@ -422,6 +422,69 @@ def main() -> None:
     print("✓ Forbidden extra keys dropped")
     print("✓ Enum casing and scalars normalized")
 
+    # ----------------------------------------------
+    # Padded empty step.
+    #
+    # qwen3 repeatedly appends a step it never filled.
+    # An empty record carries no intent, so it is dropped;
+    # a step missing only its action still fails.
+    # ----------------------------------------------
+
+    padded = PlanParser.parse(
+        json.dumps(
+            {
+                "objective": "o",
+                "summary": "s",
+                "steps": [
+                    {
+                        "id": 1,
+                        "action": "modify",
+                        "description": "Edit it",
+                        "targets": ["f.py"],
+                    },
+                    {
+                        "id": 2,
+                        "action": None,
+                        "description": None,
+                        "targets": [],
+                    },
+                ],
+            }
+        )
+    )
+
+    assert len(padded.steps) == 1
+    assert padded.steps[0].id == 1
+
+    try:
+        PlanParser.parse(
+            json.dumps(
+                {
+                    "objective": "o",
+                    "summary": "s",
+                    "steps": [
+                        {
+                            "id": 1,
+                            "action": None,
+                            "description": (
+                                "real intent, no action"
+                            ),
+                            "targets": ["f.py"],
+                        }
+                    ],
+                }
+            )
+        )
+    except PlanParseError:
+        pass
+    else:
+        raise AssertionError(
+            "A step with intent but no action must fail."
+        )
+
+    print("✓ Padded empty steps dropped")
+    print("✓ Half-filled steps still rejected")
+
     # Normalization must not weaken validation.
     for name, invalid in (
         (

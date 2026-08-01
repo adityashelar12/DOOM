@@ -323,6 +323,29 @@ def command_run(
     return 0 if result.success else 1
 
 
+def command_serve(
+    root: Path,
+    arguments: argparse.Namespace,
+) -> int:
+    """Serve the local DOOM app."""
+
+    # Imported here so the CLI keeps working even if the server
+    # package is unavailable, and so no server code loads for
+    # plain command line use.
+    from server.app import serve
+
+    if not has_context(root):
+        print(f"{NO_INDEX_HINT}\n")
+
+    serve(
+        root,
+        host=arguments.host,
+        port=arguments.port,
+    )
+
+    return 0
+
+
 def command_session(
     root: Path,
     arguments: argparse.Namespace,
@@ -526,6 +549,32 @@ def build_parser() -> argparse.ArgumentParser:
 
     runner.set_defaults(
         handler=command_run
+    )
+
+    # ----- serve -----
+    server = commands.add_parser(
+        "serve",
+        help="Run the local DOOM app.",
+    )
+
+    server.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help=(
+            "Bind address (default: 127.0.0.1). "
+            "The app has no authentication, so binding "
+            "beyond loopback exposes the workspace."
+        ),
+    )
+
+    server.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+    )
+
+    server.set_defaults(
+        handler=command_serve
     )
 
     # ----- session -----

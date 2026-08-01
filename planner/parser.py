@@ -4,6 +4,8 @@ import json
 
 from pydantic import ValidationError
 
+from parsing.json_text import extract_json_object
+
 from planner.models import ExecutionPlan
 from planner.normalizer import PlanNormalizer
 
@@ -43,7 +45,7 @@ class PlanParser:
 
         try:
             data = json.loads(
-                PlanParser._extract_json_object(raw)
+                extract_json_object(raw)
             )
 
         except json.JSONDecodeError as exc:
@@ -67,63 +69,3 @@ class PlanParser:
             raise PlanParseError(
                 f"Planner output failed schema validation: {exc}"
             ) from exc
-
-    @staticmethod
-    def _extract_json_object(
-        raw: str,
-    ) -> str:
-        """
-        Recover the JSON object from surrounding text.
-
-        Ollama honours format="json", but reasoning models and
-        other providers routinely wrap output in fences or
-        commentary. Scanning for the first balanced object keeps
-        the parser provider-independent.
-
-        String literals are tracked so that braces inside plan
-        descriptions never terminate the scan early.
-        """
-
-        start = raw.find("{")
-
-        if start == -1:
-            return raw
-
-        depth = 0
-        in_string = False
-        escaped = False
-
-        for position in range(
-            start,
-            len(raw),
-        ):
-            character = raw[position]
-
-            if in_string:
-
-                if escaped:
-                    escaped = False
-
-                elif character == "\\":
-                    escaped = True
-
-                elif character == '"':
-                    in_string = False
-
-                continue
-
-            if character == '"':
-                in_string = True
-
-            elif character == "{":
-                depth += 1
-
-            elif character == "}":
-                depth -= 1
-
-                if depth == 0:
-                    return raw[
-                        start:position + 1
-                    ]
-
-        return raw[start:]

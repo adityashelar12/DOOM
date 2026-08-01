@@ -48,6 +48,15 @@ class ProjectConfig(BaseModel):
 
     default_model: str = "qwen3"
 
+    # Context assembled per request. The effective ceiling is
+    # the selected model's own context length, so the UI clamps
+    # this against the live value rather than trusting it alone.
+    context_tokens: int = Field(
+        default=12_000,
+        ge=1_000,
+        le=1_000_000,
+    )
+
     indexed: bool = False
 
     last_scan: datetime | None = None

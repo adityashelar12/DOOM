@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOOM</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">◆</span>
+    <span>DOOM</span>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-view="run">Run</button>
+    <button class="tab" data-view="context">Context</button>
+    <button class="tab" data-view="session">Session</button>
+    <button class="tab" data-view="settings">Settings</button>
+  </nav>
+  <div class="workspace" id="workspace-label"></div>
+</header>
+
+<main>
+
+  <!-- ============ RUN ============ -->
+  <section class="view active" id="view-run">
+
+    <div class="composer">
+      <textarea id="objective" rows="3"
+        placeholder="Describe an objective — e.g. Add a docstring to multiply() in calc.py and validate it compiles"></textarea>
+      <div class="composer-actions">
+        <div class="composer-meta">
+          <label>Model
+            <select id="model-select"></select>
+          </label>
+          <label>Context
+            <input type="number" id="run-context" min="1000" step="1000">
+          </label>
+        </div>
+        <div class="composer-buttons">
+          <button id="index-button" class="ghost">Index</button>
+          <button id="run-button" class="primary">Run</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="run-empty" class="empty">
+      No run yet. Index the repository, then describe an objective.
+    </div>
+
+    <div id="run-panel" class="hidden">
+
+      <div class="run-header">
+        <span id="run-status" class="pill">running</span>
+        <span id="run-objective" class="run-objective"></span>
+      </div>
+
+      <div class="stages" id="stages"></div>
+
+      <div class="columns">
+        <div class="column">
+          <h3>Steps</h3>
+          <div id="steps" class="steps"></div>
+        </div>
+        <div class="column">
+          <h3>Diffs</h3>
+          <div id="diffs" class="diffs"></div>
+        </div>
+      </div>
+
+      <details class="log-wrap">
+        <summary>Event log</summary>
+        <div id="log" class="log"></div>
+      </details>
+
+    </div>
+  </section>
+
+  <!-- ============ CONTEXT ============ -->
+  <section class="view" id="view-context">
+    <div class="composer">
+      <textarea id="context-objective" rows="2"
+        placeholder="Show what DOOM would send the model for this objective"></textarea>
+      <div class="composer-actions">
+        <div class="composer-meta">
+          <label>Budget
+            <input type="number" id="context-budget" min="1000" step="1000" value="12000">
+          </label>
+        </div>
+        <div class="composer-buttons">
+          <button id="context-button" class="primary">Inspect</button>
+        </div>
+      </div>
+    </div>
+    <div id="context-summary" class="summary"></div>
+    <div id="context-items" class="items"></div>
+  </section>
+
+  <!-- ============ SESSION ============ -->
+  <section class="view" id="view-session">
+    <div id="session-body" class="summary"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings">
+    <div class="settings">
+
+      <label class="field">
+        <span>Default model</span>
+        <select id="settings-model"></select>
+      </label>
+
+      <label class="field">
+        <span>Context budget</span>
+        <input type="range" id="settings-context" min="1000" max="128000" step="1000">
+        <output id="settings-context-value"></output>
+      </label>
+
+      <p class="hint" id="context-ceiling"></p>
+
+      <label class="field">
+        <span>Provider</span>
+        <input type="text" id="settings-provider" readonly>
+      </label>
+
+      <div class="composer-buttons">
+        <button id="settings-save" class="primary">Save</button>
+      </div>
+
+      <div id="settings-status" class="hint"></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

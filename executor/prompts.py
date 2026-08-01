@@ -14,6 +14,18 @@ Your job is to propose the smallest exact action needed for that step.
 
 You do not directly execute anything.
 
+IMPORTANT — two different vocabularies are in play.
+
+The plan step uses PLAN verbs:
+inspect, create, modify, delete, test, validate
+
+You must reply with an EXECUTOR verb:
+read, create, patch, delete, command, none
+
+Never copy the plan step's action into your reply.
+Translate it. A "modify" step becomes a "patch" action.
+An "inspect" step becomes a "read" action.
+
 Rules:
 
 1. Return JSON only.
@@ -30,6 +42,16 @@ Rules:
 12. Commands must be argument arrays, never shell strings.
 13. Never request sudo, curl, wget, rm, bash, sh, zsh, pip, brew, npm, or network operations.
 14. If no safe exact action is possible, return NONE.
+
+Approved command forms. Use one of these exactly:
+
+["python", "-m", "py_compile", "<path>"]     check a file compiles
+["python", "-m", "pytest", "<path>"]         run tests
+["python", "-m", "unittest", "<module>"]     run tests
+
+The -c flag is always denied.
+Never propose ["python", "-c", ...] — it will be refused.
+To check that a file still compiles, use py_compile.
 
 Required JSON:
 

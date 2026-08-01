@@ -5,6 +5,8 @@ import json
 from pydantic import ValidationError
 
 from executor.models import ExecutionAction
+from executor.normalizer import ActionNormalizer
+from parsing.json_text import extract_json_object
 
 
 class ActionParseError(ValueError):
@@ -25,7 +27,9 @@ class ActionParser:
             )
 
         try:
-            data = json.loads(raw)
+            data = json.loads(
+                extract_json_object(raw)
+            )
 
         except json.JSONDecodeError as exc:
             raise ActionParseError(
@@ -36,6 +40,8 @@ class ActionParser:
             raise ActionParseError(
                 "Executor output must be a JSON object."
             )
+
+        data = ActionNormalizer.normalize(data)
 
         try:
             return ExecutionAction.model_validate(
