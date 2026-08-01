@@ -71,9 +71,14 @@ def test_session_creation(
 
     clean(root)
 
+    # Remove only the session store. Wiping all of .doom would
+    # also destroy knowledge.db and memory.db, which phases 5-7
+    # build and nothing afterwards repopulates, leaving the
+    # planner with no context to assemble.
     session_dir = (
         root
         / ".doom"
+        / "session"
     )
 
     if session_dir.exists():

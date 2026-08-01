@@ -518,6 +518,15 @@ def main() -> None:
     assert real_result.plan.steps
     assert real_result.context_tokens <= 4000
 
+    # A budget ceiling alone passes trivially at zero, which is
+    # what an empty knowledge graph produces. Assert a floor so
+    # planning-without-context fails loudly instead of silently
+    # returning a paraphrase of the objective.
+    assert real_result.context_tokens > 0, (
+        "Planner received no repository context. "
+        "Build the knowledge graph first: doom index"
+    )
+
     print(f"\nModel          : {real_result.model}")
     print(
         f"Context tokens : "

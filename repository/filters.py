@@ -88,7 +88,32 @@ class RepositoryFilter:
     def should_ignore_directory(self, path: Path) -> bool:
         """Return True when a directory should not be traversed."""
 
-        return path.name in self.ignored_directories
+        if path.name in self.ignored_directories:
+            return True
+
+        return self._is_virtual_environment(path)
+
+    @staticmethod
+    def _is_virtual_environment(path: Path) -> bool:
+        """
+        Detect a virtual environment by structure, not by name.
+
+        PEP 405 requires every virtual environment to contain a
+        pyvenv.cfg at its root. Testing for that file catches
+        .venv-1, env2 and any other local naming convention,
+        which a fixed list of directory names cannot.
+
+        Without this, third-party packages enter the index and
+        then compete with project code for context budget.
+        """
+
+        try:
+            return (
+                path / "pyvenv.cfg"
+            ).is_file()
+
+        except OSError:
+            return False
 
     def should_ignore_file(self, path: Path) -> bool:
         """Return True when a file should not be scanned."""
