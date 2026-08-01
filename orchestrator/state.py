@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from events.bus import RunEventEmitter
+from events.models import RunEventKind
+
 from orchestrator.models import RunStatus
 
 
@@ -74,8 +77,18 @@ class RunStateMachine:
         RunStatus.FAILED: frozenset(),
     }
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        emitter: RunEventEmitter | None = None,
+    ) -> None:
+
         self._status = RunStatus.CREATED
+
+        # Optional by design. Without an emitter the machine
+        # behaves exactly as before, so observation never
+        # changes orchestration.
+        self._emitter = emitter
 
     @property
     def status(self) -> RunStatus:
@@ -93,7 +106,19 @@ class RunStateMachine:
                 f"{new_status.value}"
             )
 
+        previous = self._status
+
         self._status = new_status
+
+        if self._emitter is not None:
+            self._emitter.emit(
+                RunEventKind.STAGE_CHANGED,
+                status=new_status.value,
+                message=(
+                    f"{previous.value} -> "
+                    f"{new_status.value}"
+                ),
+            )
 
         return self._status
 

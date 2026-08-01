@@ -23,6 +23,13 @@ from orchestrator.models import (
     RunResult,
     RunStatus,
 )
+from events.bus import (
+    NullListener,
+    RunEventEmitter,
+    RunListener,
+)
+from events.models import RunEventKind
+
 from orchestrator.state import RunStateMachine
 
 
@@ -49,6 +56,7 @@ class Orchestrator:
         executor: Executor,
         validator: ValidationEngine,
         recovery: RecoveryEngine,
+        listener: RunListener | None = None,
     ) -> None:
 
         self.root = (
@@ -67,6 +75,12 @@ class Orchestrator:
         self.validator = validator
         self.recovery = recovery
 
+        self.listener = (
+            listener
+            if listener is not None
+            else NullListener()
+        )
+
     def run(
         self,
         objective: str,
@@ -74,6 +88,14 @@ class Orchestrator:
         confirmed_steps: set[int] | None = None,
         validation_commands: list[list[str]] | None = None,
     ) -> RunResult:
+        """
+        Run one objective and report its outcome.
+
+        This wrapper owns only observation. Every orchestration
+        decision stays in _execute, which has ten exit paths;
+        bracketing it here means start and finish are emitted
+        exactly once regardless of which path is taken.
+        """
 
         objective = objective.strip()
 
@@ -86,7 +108,56 @@ class Orchestrator:
             uuid4()
         )
 
-        state = RunStateMachine()
+        emitter = RunEventEmitter(
+            run_id,
+            self.listener,
+        )
+
+        emitter.emit(
+            RunEventKind.RUN_STARTED,
+            status=RunStatus.CREATED.value,
+            message=objective,
+        )
+
+        result = self._execute(
+            run_id,
+            objective,
+            emitter,
+            confirmed_steps=confirmed_steps,
+            validation_commands=validation_commands,
+        )
+
+        emitter.emit(
+            RunEventKind.RUN_FINISHED,
+            status=result.status.value,
+            message=(
+                result.failure.message
+                if result.failure is not None
+                else "Run completed."
+            ),
+            payload={
+                "success": result.success,
+                "mutation_targets": (
+                    result.mutation_targets
+                ),
+            },
+        )
+
+        return result
+
+    def _execute(
+        self,
+        run_id: str,
+        objective: str,
+        emitter: RunEventEmitter,
+        *,
+        confirmed_steps: set[int] | None = None,
+        validation_commands: list[list[str]] | None = None,
+    ) -> RunResult:
+
+        state = RunStateMachine(
+            emitter=emitter
+        )
 
         plan: ExecutionPlan | None = None
         execution = None
@@ -226,6 +297,7 @@ class Orchestrator:
             execution = self.executor.execute(
                 plan,
                 confirmed_steps=confirmed_steps,
+                emitter=emitter,
             )
 
         except Exception as exc:

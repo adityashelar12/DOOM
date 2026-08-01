@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from events.bus import RunEventEmitter
+from events.models import RunEventKind
+
 from planner.llm import LLMClient
 from planner.models import (
     ExecutionPlan,
@@ -69,6 +72,7 @@ class Executor:
         plan: ExecutionPlan,
         *,
         confirmed_steps: set[int] | None = None,
+        emitter: RunEventEmitter | None = None,
     ) -> ExecutionReport:
 
         confirmations = (
@@ -86,7 +90,48 @@ class Executor:
             ExecutionStatus,
         ] = {}
 
+        def record(
+            result: StepExecutionResult,
+        ) -> None:
+            """
+            Retire one step.
+
+            A step can finish by being skipped, denied, failing
+            or succeeding. Routing all four through here keeps
+            bookkeeping and observation in a single place.
+            """
+
+            results.append(result)
+
+            completed[result.step_id] = (
+                result.status
+            )
+
+            if emitter is not None:
+                emitter.emit(
+                    RunEventKind.STEP_COMPLETED,
+                    message=result.message,
+                    payload={
+                        "step_id": result.step_id,
+                        "status": result.status.value,
+                        "action": result.action.value,
+                        "target": result.target,
+                        "diff": result.diff,
+                    },
+                )
+
         for step in plan.steps:
+
+            if emitter is not None:
+                emitter.emit(
+                    RunEventKind.STEP_STARTED,
+                    message=step.description,
+                    payload={
+                        "step_id": step.id,
+                        "action": step.action.value,
+                        "targets": step.targets,
+                    },
+                )
 
             if not self._dependencies_succeeded(
                 step,
@@ -102,8 +147,7 @@ class Executor:
                     ),
                 )
 
-                results.append(result)
-                completed[step.id] = result.status
+                record(result)
                 continue
 
             if (
@@ -119,8 +163,7 @@ class Executor:
                     ),
                 )
 
-                results.append(result)
-                completed[step.id] = result.status
+                record(result)
                 continue
 
             try:
@@ -139,8 +182,7 @@ class Executor:
                     message=str(exc),
                 )
 
-            results.append(result)
-            completed[step.id] = result.status
+            record(result)
 
         success = all(
             result.status == ExecutionStatus.SUCCESS
