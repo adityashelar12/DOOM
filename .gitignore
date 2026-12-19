@@ -36,3 +36,19 @@ dist/
 # ==========================================================
 sandbox_phase*/
 tests/phase*_sandbox_test.py
+
+# Additional local virtual environments
+.doom-env/
+.venv-mac/
+.venv311/
+.venv*/
+
+# Secrets & API keys (never commit real keys)
+.env
+.env.*
+!.env.example
+
+# Local UI backups & editor noise
+*.backup.*
+.vscode/
+.idea/

@@ -1,140 +1,138 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DOOM</title>
-<link rel="stylesheet" href="/static/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b0f">
+  <title>DOOM — Agent Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <button class="icon-button mobile-toggle" id="sidebar-toggle" aria-label="Toggle sidebar">☰</button>
+        <div class="brand-mark">◆</div>
+        <div class="brand-copy"><strong>DOOM</strong><span>agent workspace</span></div>
+      </div>
 
-<header class="topbar">
-  <div class="brand">
-    <span class="mark">◆</span>
-    <span>DOOM</span>
+      <div class="workspace-switcher">
+        <div class="workspace-dot"></div>
+        <div class="workspace-copy"><span>Workspace</span><strong id="workspace-label">Loading…</strong></div>
+        <span class="chevron">⌄</span>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item active" data-view="run"><span class="nav-icon">⌁</span><span>Run Workspace</span><kbd>⌘1</kbd></button>
+        <button class="nav-item" data-view="dashboard"><span class="nav-icon">◈</span><span>Dashboard</span><kbd>⌘2</kbd></button>
+        <button class="nav-item" data-view="repository"><span class="nav-icon">◎</span><span>Repository Intelligence</span><kbd>⌘3</kbd></button>
+        <button class="nav-item" data-view="session"><span class="nav-icon">◷</span><span>Session History</span><kbd>⌘4</kbd></button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span><kbd>⌘5</kbd></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="connection"><span class="live-dot"></span><span>Local engine connected</span></div>
+        <button class="collapse-button" id="collapse-sidebar"><span>‹</span><span>Collapse sidebar</span></button>
+      </div>
+    </aside>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>DOOM</span><i>/</i><strong id="page-title">Run Workspace</strong></div>
+        <div class="topbar-actions">
+          <span class="server-status"><span class="live-dot"></span> Engine online</span>
+          <button class="icon-button" id="refresh-button" title="Refresh">↻</button>
+        </div>
+      </header>
+
+      <!-- RUN WORKSPACE -->
+      <section class="page active" id="view-run">
+        <div class="workspace-grid">
+          <div class="workspace-main">
+            <div class="hero-copy">
+              <div class="eyebrow"><span class="pulse-mini"></span> Autonomous engineering workspace</div>
+              <h1>What should DOOM build?</h1>
+              <p>Describe an objective. DOOM will understand the repository, assemble context, create a plan, execute it and validate the result.</p>
+            </div>
+
+            <div class="composer-card">
+              <div class="composer-topline"><span class="composer-label">OBJECTIVE</span><span class="shortcut">Enter to run · Shift+Enter for newline</span></div>
+              <textarea id="objective" rows="5" placeholder="e.g. Add a health-check endpoint and validate that the server starts correctly"></textarea>
+              <div class="composer-footer">
+                <div class="composer-options">
+                  <label><span>Model</span><select id="model-select"></select></label>
+                  <label><span>Context</span><input type="number" id="run-context" min="1000" step="1000" value="12000"><em>tokens</em></label>
+                </div>
+                <div class="composer-buttons"><button id="index-button" class="secondary">↗ Index</button><button id="run-button" class="primary">Run DOOM <span>→</span></button></div>
+              </div>
+            </div>
+
+            <div id="run-empty" class="starter-grid">
+              <button class="starter-card" data-prompt="Explain the architecture of this repository and identify the main execution path."><span class="starter-icon">⌘</span><strong>Understand the codebase</strong><small>Map architecture and execution flow</small></button>
+              <button class="starter-card" data-prompt="Inspect the repository and propose a safe plan for the next engineering improvement."><span class="starter-icon">◇</span><strong>Create an implementation plan</strong><small>Context → plan → approval</small></button>
+              <button class="starter-card" data-prompt="Run the existing tests and diagnose any failures without changing unrelated files."><span class="starter-icon">✓</span><strong>Diagnose a problem</strong><small>Investigate → fix → validate</small></button>
+            </div>
+
+            <div id="run-panel" class="hidden">
+              <div class="run-heading">
+                <div><span class="section-kicker">ACTIVE RUN</span><h2 id="run-objective"></h2></div>
+                <span id="run-status" class="status-pill running"><span class="status-dot"></span> running</span>
+              </div>
+
+              <div class="stage-rail" id="stages"></div>
+
+              <div class="run-tabs">
+                <button class="run-tab active" data-run-tab="timeline">Live Timeline</button>
+                <button class="run-tab" data-run-tab="plan">Plan Inspector</button>
+                <button class="run-tab" data-run-tab="diff">Diff Viewer</button>
+              </div>
+
+              <div class="run-tab-panel active" id="run-tab-timeline">
+                <div class="timeline" id="timeline"></div>
+              </div>
+              <div class="run-tab-panel" id="run-tab-plan">
+                <div class="plan-card"><div class="plan-empty">The execution plan will appear here as DOOM emits plan and step events.</div><div id="steps" class="steps"></div></div>
+              </div>
+              <div class="run-tab-panel" id="run-tab-diff">
+                <div id="diffs" class="diffs"><div class="plan-empty">File diffs will appear here when execution changes files.</div></div>
+              </div>
+
+              <details class="event-log"><summary>Raw event stream</summary><div id="log" class="log"></div></details>
+            </div>
+          </div>
+
+          <aside class="context-panel">
+            <div class="panel-heading"><div><span class="section-kicker">RUN CONTEXT</span><h3>Context budget</h3></div><span id="context-percent">—</span></div>
+            <div class="token-meter"><span id="token-meter-fill"></span></div>
+            <div class="token-numbers"><strong id="token-used">0</strong><span>/</span><span id="token-total">12,000</span><span>tokens</span></div>
+
+            <div class="panel-section"><div class="panel-section-title"><span>Files in context</span><span id="context-file-count">—</span></div><div id="live-context-files" class="file-list"><div class="muted-block">Context selection appears here after planning.</div></div></div>
+            <div class="panel-section"><div class="panel-section-title"><span>Agent activity</span><span class="live-label"><span class="live-dot"></span> LIVE</span></div><div id="agent-activity" class="activity-list"><div class="activity active"><span></span><div><strong>Ready</strong><small>Waiting for an objective</small></div></div></div></div>
+            <div class="panel-section health-section"><div class="panel-section-title"><span>Engine health</span><span class="health-ok">Healthy</span></div><div class="health-row"><span>Event stream</span><strong>Connected</strong></div><div class="health-row"><span>Persistence</span><strong>Enabled</strong></div><div class="health-row"><span>Recovery</span><strong>Available</strong></div></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section class="page" id="view-dashboard">
+        <div class="page-intro"><span class="section-kicker">OVERVIEW</span><h1>Dashboard</h1><p>A quick look at the local DOOM engineering engine.</p></div>
+        <div class="stat-grid"><div class="stat-card"><span>Knowledge nodes</span><strong>655</strong><small>Indexed graph</small></div><div class="stat-card"><span>Graph edges</span><strong>796</strong><small>Repository relationships</small></div><div class="stat-card"><span>Engine</span><strong class="green">Online</strong><small>Local server</small></div><div class="stat-card"><span>Execution</span><strong>Deterministic</strong><small>Plan → execute → validate</small></div></div>
+        <div class="dashboard-card"><div class="card-heading"><div><span class="section-kicker">RECENT</span><h2>Recent runs</h2></div><button class="secondary" id="dashboard-refresh">Refresh</button></div><div id="recent-runs" class="recent-runs"><div class="muted-block">Loading recent runs…</div></div></div>
+      </section>
+
+      <!-- REPOSITORY -->
+      <section class="page" id="view-repository">
+        <div class="page-intro"><span class="section-kicker">KNOWLEDGE GRAPH</span><h1>Repository Intelligence</h1><p>Explore the indexed structure DOOM uses to select relevant context.</p></div>
+        <div class="repo-grid"><div class="repo-canvas"><div class="graph-grid"></div><div class="graph-node n1">doom.py<span>entrypoint</span></div><div class="graph-node n2">orchestrator<span>lifecycle</span></div><div class="graph-node n3">planner<span>plans</span></div><div class="graph-node n4">executor<span>actions</span></div><div class="graph-node n5">validator<span>verification</span></div><svg class="graph-lines" viewBox="0 0 800 520" preserveAspectRatio="none"><path d="M170 210 L310 150 M390 150 L530 210 M390 180 L310 340 M470 340 L620 270 M170 250 L310 340"/></svg></div><div class="repo-inspector"><span class="section-kicker">INDEX SNAPSHOT</span><h2>Knowledge graph</h2><div class="repo-metric"><strong>655</strong><span>nodes</span></div><div class="repo-metric"><strong>796</strong><span>edges</span></div><div class="repo-note">The current graph was built by <code>doom index</code>. Interactive node inspection will be wired to the repository graph API next.</div><button class="primary" id="repo-index">Re-index repository →</button></div></div>
+      </section>
+
+      <!-- SESSION -->
+      <section class="page" id="view-session"><div class="page-intro"><span class="section-kicker">PERSISTENCE</span><h1>Session History</h1><p>Persistent engineering state and recent execution history.</p></div><div id="session-body" class="session-card"><div class="muted-block">Loading session…</div></div></section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="view-settings"><div class="page-intro"><span class="section-kicker">CONFIGURATION</span><h1>Settings</h1><p>Configure the local model and context budget used by DOOM.</p></div><div class="settings-card"><label><span>Default model</span><select id="settings-model"></select></label><label><span>Context budget</span><input type="range" id="settings-context" min="1000" max="128000" step="1000"><output id="settings-context-value"></output></label><p class="hint" id="context-ceiling"></p><label><span>Provider</span><input type="text" id="settings-provider" readonly></label><button id="settings-save" class="primary">Save settings</button><div id="settings-status" class="hint"></div></div></section>
+    </main>
   </div>
-  <nav class="tabs">
-    <button class="tab active" data-view="run">Run</button>
-    <button class="tab" data-view="context">Context</button>
-    <button class="tab" data-view="session">Session</button>
-    <button class="tab" data-view="settings">Settings</button>
-  </nav>
-  <div class="workspace" id="workspace-label"></div>
-</header>
-
-<main>
-
-  <!-- ============ RUN ============ -->
-  <section class="view active" id="view-run">
-
-    <div class="composer">
-      <textarea id="objective" rows="3"
-        placeholder="Describe an objective — e.g. Add a docstring to multiply() in calc.py and validate it compiles"></textarea>
-      <div class="composer-actions">
-        <div class="composer-meta">
-          <label>Model
-            <select id="model-select"></select>
-          </label>
-          <label>Context
-            <input type="number" id="run-context" min="1000" step="1000">
-          </label>
-        </div>
-        <div class="composer-buttons">
-          <button id="index-button" class="ghost">Index</button>
-          <button id="run-button" class="primary">Run</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="run-empty" class="empty">
-      No run yet. Index the repository, then describe an objective.
-    </div>
-
-    <div id="run-panel" class="hidden">
-
-      <div class="run-header">
-        <span id="run-status" class="pill">running</span>
-        <span id="run-objective" class="run-objective"></span>
-      </div>
-
-      <div class="stages" id="stages"></div>
-
-      <div class="columns">
-        <div class="column">
-          <h3>Steps</h3>
-          <div id="steps" class="steps"></div>
-        </div>
-        <div class="column">
-          <h3>Diffs</h3>
-          <div id="diffs" class="diffs"></div>
-        </div>
-      </div>
-
-      <details class="log-wrap">
-        <summary>Event log</summary>
-        <div id="log" class="log"></div>
-      </details>
-
-    </div>
-  </section>
-
-  <!-- ============ CONTEXT ============ -->
-  <section class="view" id="view-context">
-    <div class="composer">
-      <textarea id="context-objective" rows="2"
-        placeholder="Show what DOOM would send the model for this objective"></textarea>
-      <div class="composer-actions">
-        <div class="composer-meta">
-          <label>Budget
-            <input type="number" id="context-budget" min="1000" step="1000" value="12000">
-          </label>
-        </div>
-        <div class="composer-buttons">
-          <button id="context-button" class="primary">Inspect</button>
-        </div>
-      </div>
-    </div>
-    <div id="context-summary" class="summary"></div>
-    <div id="context-items" class="items"></div>
-  </section>
-
-  <!-- ============ SESSION ============ -->
-  <section class="view" id="view-session">
-    <div id="session-body" class="summary"></div>
-  </section>
-
-  <!-- ============ SETTINGS ============ -->
-  <section class="view" id="view-settings">
-    <div class="settings">
-
-      <label class="field">
-        <span>Default model</span>
-        <select id="settings-model"></select>
-      </label>
-
-      <label class="field">
-        <span>Context budget</span>
-        <input type="range" id="settings-context" min="1000" max="128000" step="1000">
-        <output id="settings-context-value"></output>
-      </label>
-
-      <p class="hint" id="context-ceiling"></p>
-
-      <label class="field">
-        <span>Provider</span>
-        <input type="text" id="settings-provider" readonly>
-      </label>
-
-      <div class="composer-buttons">
-        <button id="settings-save" class="primary">Save</button>
-      </div>
-
-      <div id="settings-status" class="hint"></div>
-    </div>
-  </section>
-
-</main>
-
-<script src="/static/app.js"></script>
+  <script src="/static/app.js"></script>
 </body>
 </html>
